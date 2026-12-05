@@ -245,15 +245,19 @@ async function testStandIn(site) {
     console.log('Join the server shown on a load with a server-invite.txt');
     // and at once when the first answer is a redirect to the same file (an
     // autoscaler's, after holding the request while the server started)
-    let redirected = 0;
     // (a route sees only the first request of a redirect chain: the browser
     // follows the redirect itself, so the button within 10 s, well before the
-    // next 30-second ask, is what shows it was followed)
+    // next 30-second ask, is what shows it was followed. Off the page first,
+    // so no ask of the old one takes the redirect. A service worker in the
+    // way, as on a site without isolation headers, fetches the request as
+    // it is, redirect: 'follow' included; this server's headers leave none.)
+    await page.goto('about:blank');
+    let redirected = 0;
     await page.route('**/server-invite.txt*', (route) => {
       if (redirected++) return route.continue();
       return route.fulfill({ status: 302, headers: { location: route.request().url() } });
     });
-    await page.reload();
+    await page.goto(set.url);
     await waitForLauncher(page);
     await waitForData(page, 60);
     await page.waitForSelector('#play-server', { state: 'visible', timeout: 10000 });
