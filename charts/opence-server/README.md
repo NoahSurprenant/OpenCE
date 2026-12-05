@@ -63,6 +63,13 @@ To offer the link on a web page instead, set `invite.enabled: true`: the server 
 shows **Join the server**, port/web/README.md), behind whatever guards the site, and let the
 ingress controller in with `invite.networkPolicy.from`.
 
+To run the server only while someone uses the site, give the Deployment an autoscaler's labels
+(`deploymentLabels`, e.g. Sablier's `sablier.enable` and `sablier.group`) and put its middleware on
+the site's `/server-invite.txt` with a session of several minutes: the page asks for it every 30
+seconds while its launcher is shown or a game on the server runs, which wakes the server and keeps it
+up. Set `replicas: 0` so an install or upgrade starts nothing, and have your GitOps tool ignore
+`spec.replicas` (Argo CD: `ignoreDifferences` with the `RespectIgnoreDifferences` sync option).
+
 Every value is described in [values.yaml](values.yaml); [values.schema.json](values.schema.json)
 checks them, so a misspelled or unknown key, or a value of the wrong type, fails the install instead
 of being ignored.

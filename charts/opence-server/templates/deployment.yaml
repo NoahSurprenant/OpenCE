@@ -56,9 +56,17 @@ metadata:
   name: {{ $fullname }}
   labels:
     {{- include "opence-server.labels" . | nindent 4 }}
+    {{- with .Values.deploymentLabels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+  {{- with .Values.deploymentAnnotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
 spec:
-  # One server owns the tunnel port and the address players reach it at.
-  replicas: 1
+  # One server owns the tunnel port and the address players reach it at: 1, or 0 for an autoscaler
+  # to start (values.yaml, deploymentLabels).
+  replicas: {{ int .Values.replicas }}
   strategy:
     {{- toYaml .Values.strategy | nindent 4 }}
   selector:
