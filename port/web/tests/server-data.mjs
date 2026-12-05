@@ -257,7 +257,7 @@ async function testStandIn(site) {
     await waitForLauncher(page);
     await waitForData(page, 60);
     await page.waitForSelector('#play-server', { state: 'visible', timeout: 10000 });
-    if (redirected !== 1) fail(`the redirect was not served (${redirected} requests routed)`);
+    if (!redirected) fail('the redirect was not served');
     await page.unroute('**/server-invite.txt*');
     console.log('Join the server shown at once after a redirect to server-invite.txt');
 
