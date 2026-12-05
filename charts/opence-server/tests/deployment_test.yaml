@@ -4,6 +4,22 @@ templates:
 set:
   gameData.existingClaim: halo-maps
 tests:
+  - it: puts an autoscaler's labels and annotations on the Deployment, not on its pods
+    set:
+      deploymentLabels: { sablier.enable: "true", sablier.group: halo-server }
+      deploymentAnnotations: { example.com/note: on demand }
+    asserts:
+      - equal: { path: 'metadata.labels["sablier.enable"]', value: "true" }
+      - equal: { path: 'metadata.labels["sablier.group"]', value: halo-server }
+      - equal: { path: 'metadata.annotations["example.com/note"]', value: on demand }
+      - notExists: { path: 'spec.template.metadata.labels["sablier.group"]' }
+      - equal: { path: spec.replicas, value: 1 }
+
+  - it: has no extra labels or annotations by default
+    asserts:
+      - notExists: { path: 'metadata.labels["sablier.enable"]' }
+      - notExists: { path: metadata.annotations }
+
   - it: refuses to render without game data, which is never in the image
     set:
       gameData.existingClaim: ""

@@ -14,11 +14,12 @@
 // files on its own, without its import buttons, into where the importers
 // put them (each file read back and compared); that a second visit
 // downloads nothing and a changed file alone is downloaded again; that Join
-// the server shows only for a server-invite.txt holding a link; that the
+// the server shows only for a server-invite.txt holding a link, and once one
+// appears without a reload (the page asks again every 30 s); that the
 // game starts with them, from that button and with its invite as ?join=
 // (as the smoke test, it looks for the menus' map, which the stand-in set
 // has none of); and that without server-data.json
-// the import buttons are back. About a minute.
+// the import buttons are back. About a minute and a half.
 //
 // The second form tests a server that is already up with the real data
 // (the owner's own, on a private network): the page imports it on its own,
@@ -230,13 +231,12 @@ async function testStandIn(site) {
     await waitForData(page, 60);
     await sleep(1000);
     if (!(await page.isHidden('#play-server'))) fail('Join the server is shown for a server-invite.txt that is no link');
+    // a server that comes up after the page loaded (one woken by this very
+    // request): the page asks again on its own and shows the button
     const code = 'ab'.repeat(32);
     writeFileSync(path.join(set.served, 'server-invite.txt'), `halo://join/${code}\n`);
-    await page.reload();
-    await waitForLauncher(page);
-    await waitForData(page, 60);
-    await page.waitForSelector('#play-server', { state: 'visible', timeout: 10000 });
-    console.log('Join the server shown for a server-invite.txt');
+    await page.waitForSelector('#play-server', { state: 'visible', timeout: 45000 });
+    console.log('Join the server shown, without a reload, once the server-invite.txt holds a link');
 
     // the game starts with it (and looks for the menus' map, which is not
     // among the placeholders), through Join the server: with its invite

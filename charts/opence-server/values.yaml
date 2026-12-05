@@ -221,6 +221,15 @@ priorityClassName: ""
 podAnnotations: {}
 podLabels: {}
 
+# Labels and annotations on the server's Deployment: an autoscaler's, e.g. Sablier's
+# (sablier.enable, sablier.group) to run the server only while someone uses the site. The web page
+# asks for server-invite.txt every 30 s while it is shown or in a game on the server
+# (port/web/README.md), so a middleware on that path that wakes the server and keeps it up for longer
+# than that stops it once nobody is there. Have your GitOps tool ignore spec.replicas then: the
+# chart renders 1.
+deploymentLabels: {}
+deploymentAnnotations: {}
+
 # SIGTERM ends the game in progress, tells the players and exits 0 in about 2 seconds; a second
 # signal exits at once.
 terminationGracePeriodSeconds: 15

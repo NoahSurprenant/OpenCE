@@ -895,7 +895,24 @@ $('play').addEventListener('click', play);
 // Join the server plays with it as ?join=. None (a 404, as on the public
 // site) or not a link leaves the button hidden. Asked again on the click: a
 // server that restarted has a new invite.
-async function serverInvite() {
+//
+// Asked again every INVITE_REFRESH_MS too, while the page is shown or a game
+// joined to that server runs. A site whose server runs only while someone
+// uses it (an autoscaler started by this request and stopped a while after
+// the last one: port/web/README.md) keeps it up that way, and the button
+// shows once a server that was starting is up. Not from a hidden page with
+// no game on the server, so an idle tab lets it stop.
+const INVITE_REFRESH_MS = 30000;
+let serverJoined = false;
+let invitePending = null;
+
+// (one request at a time: a click while a refresh is out gets its answer)
+function serverInvite() {
+  invitePending ??= askInvite().finally(() => { invitePending = null; });
+  return invitePending;
+}
+
+async function askInvite() {
   try {
     const response = await fetch('server-invite.txt', SAME_ORIGIN);
     const link = response.ok ? /^halo:\/\/join\/([0-9a-f]{64})\s*$/i.exec(await response.text()) : null;
@@ -907,9 +924,14 @@ async function serverInvite() {
   }
 }
 
+setInterval(() => {
+  if (document.visibilityState === 'visible' || (serverJoined && gameStarted && !gameStopped)) serverInvite();
+}, INVITE_REFRESH_MS);
+
 $('play-server').addEventListener('click', async () => {
   const code = await serverInvite();
   if (!code) return;
+  serverJoined = true;
   params.set('join', code);
   history.replaceState(null, '', `?${params}`);
   play();
