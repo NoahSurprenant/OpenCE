@@ -795,6 +795,14 @@ function loadScript(src) {
 
 async function play() {
   if (!canPlay()) return;
+  // (on the site's own server: its invite now, not one left in the address)
+  if (params.has('server')) {
+    const code = await serverInvite();
+    if (code) {
+      params.set('join', code);
+      history.replaceState(null, '', `?${params}`);
+    }
+  }
   gameStarted = true;
   watchFrames();
   $('launcher').hidden = true;
@@ -896,14 +904,19 @@ $('play').addEventListener('click', play);
 // site) or not a link leaves the button hidden. Asked again on the click: a
 // server that restarted has a new invite.
 //
-// Asked again every INVITE_REFRESH_MS too, while the page is shown or a game
-// joined to that server runs. A site whose server runs only while someone
-// uses it (an autoscaler started by this request and stopped a while after
-// the last one: port/web/README.md) keeps it up that way, and the button
-// shows once a server that was starting is up. Not from a hidden page with
-// no game on the server, so an idle tab lets it stop.
+// Asked again every INVITE_REFRESH_MS too: while the launcher is shown (on
+// a visible page), and while a game on that server runs (shown or not). A
+// site whose server runs only while someone uses it (an autoscaler started by
+// this request and stopped a while after the last one: port/web/README.md)
+// keeps it up that way, and the button shows once a server that was starting
+// is up. Not for a hidden launcher or a game elsewhere, so the server can stop.
+// A game is on the server when it was started with Join the server: the
+// address then has ?server, kept across the reload after a game, so its
+// invite is read again before each start (a server that stopped and started
+// has a new one). A request gives up after INVITE_TIMEOUT_MS (the middleware
+// can hold one while the server starts), so a hung one never stops the asking.
 const INVITE_REFRESH_MS = 30000;
-let serverJoined = false;
+const INVITE_TIMEOUT_MS = 90000;
 let invitePending = null;
 
 // (one request at a time: a click while a refresh is out gets its answer)
@@ -914,7 +927,7 @@ function serverInvite() {
 
 async function askInvite() {
   try {
-    const response = await fetch('server-invite.txt', SAME_ORIGIN);
+    const response = await fetch('server-invite.txt', { ...SAME_ORIGIN, signal: AbortSignal.timeout(INVITE_TIMEOUT_MS) });
     const link = response.ok ? /^halo:\/\/join\/([0-9a-f]{64})\s*$/i.exec(await response.text()) : null;
     $('play-server').hidden = !link;
     return link ? link[1].toLowerCase() : null;
@@ -924,16 +937,17 @@ async function askInvite() {
   }
 }
 
+function onServer() {
+  return gameStarted && !gameStopped && params.has('server');
+}
+
 setInterval(() => {
-  if (document.visibilityState === 'visible' || (serverJoined && gameStarted && !gameStopped)) serverInvite();
+  if ((!gameStarted && document.visibilityState === 'visible') || onServer()) serverInvite();
 }, INVITE_REFRESH_MS);
 
 $('play-server').addEventListener('click', async () => {
-  const code = await serverInvite();
-  if (!code) return;
-  serverJoined = true;
-  params.set('join', code);
-  history.replaceState(null, '', `?${params}`);
+  if (!(await serverInvite())) return;
+  params.set('server', '1');
   play();
 });
 
@@ -964,6 +978,8 @@ $('canvas').addEventListener('click', () => $('canvas').focus());
 $('canvas').addEventListener('contextmenu', (event) => event.preventDefault());
 
 document.addEventListener('visibilitychange', async () => {
+  // (back to the launcher: whether the server is up now, without waiting)
+  if (!gameStarted && document.visibilityState === 'visible') serverInvite();
   if (gameStarted && !gameStopped && document.visibilityState === 'visible' && navigator.wakeLock && !wakeLock) {
     try {
       wakeLock = await navigator.wakeLock.request('screen');

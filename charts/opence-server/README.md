@@ -65,8 +65,10 @@ ingress controller in with `invite.networkPolicy.from`.
 
 To run the server only while someone uses the site, give the Deployment an autoscaler's labels
 (`deploymentLabels`, e.g. Sablier's `sablier.enable` and `sablier.group`) and put its middleware on
-the site's `/server-invite.txt`: the page asks for it every 30 seconds while it is shown or in a game
-on the server, which wakes the server and keeps it up; ignore `spec.replicas` in your GitOps tool.
+the site's `/server-invite.txt` with a session of several minutes: the page asks for it every 30
+seconds while its launcher is shown or a game on the server runs, which wakes the server and keeps it
+up. Set `replicas: 0` so an install or upgrade starts nothing, and have your GitOps tool ignore
+`spec.replicas` (Argo CD: `ignoreDifferences` with the `RespectIgnoreDifferences` sync option).
 
 Every value is described in [values.yaml](values.yaml); [values.schema.json](values.schema.json)
 checks them, so a misspelled or unknown key, or a value of the wrong type, fails the install instead

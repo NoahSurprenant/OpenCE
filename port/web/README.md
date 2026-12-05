@@ -137,15 +137,19 @@ asks for the file again on the click, so a server that restarted (a new
 invite) is still joined. Without the file (a 404, as on the public site) the
 button stays hidden.
 
-The page asks for `server-invite.txt` again every 30 seconds while it is
-shown, and while a game it joined through **Join the server** runs (shown or
-not). So a site can run its server only while someone uses it: an autoscaler
-that starts the server on a request for the file and stops it a while after
-the last one (the chart's `deploymentLabels` take, for example, Sablier's
-labels, with its Traefik middleware on the site's `/server-invite.txt` and
-a session longer than 30 seconds). The button shows once a server that was
-starting is up. A hidden tab with no game on the server stops asking, so the
-server can stop.
+The page asks for `server-invite.txt` again every 30 seconds while its
+launcher is shown, when it is shown again, and while a game started with
+**Join the server** runs (shown or not; such a game keeps `?server` in the
+address, and the invite is read again before each start, so a restarted
+server's new invite is used). So a site can run its server only while
+someone uses it: an autoscaler that starts the server on a request for the
+file and stops it a while after the last one (the chart's `deploymentLabels`
+take, for example, Sablier's labels, with its Traefik middleware on the
+site's `/server-invite.txt`). Give it a session of several minutes (15 is
+comfortable): browsers slow the timers of hidden tabs to one a minute or less,
+and a request can wait while the server starts. The button shows once a
+server that was starting is up. A hidden launcher, or a game elsewhere (a
+room, the campaign), stops asking, so the server can stop.
 
 The browser reaches each other machine of the game directly, over WebRTC
 (its router permitting, as for the native builds: "Internet play" in

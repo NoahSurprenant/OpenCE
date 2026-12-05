@@ -20,6 +20,18 @@ tests:
       - notExists: { path: 'metadata.labels["sablier.enable"]' }
       - notExists: { path: metadata.annotations }
 
+  - it: renders 0 replicas for an autoscaler to start
+    set:
+      replicas: 0
+    asserts:
+      - equal: { path: spec.replicas, value: 0 }
+
+  - it: refuses more than one server
+    set:
+      replicas: 2
+    asserts:
+      - failedTemplate: {}
+
   - it: refuses to render without game data, which is never in the image
     set:
       gameData.existingClaim: ""

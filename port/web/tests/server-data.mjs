@@ -237,6 +237,12 @@ async function testStandIn(site) {
     writeFileSync(path.join(set.served, 'server-invite.txt'), `halo://join/${code}\n`);
     await page.waitForSelector('#play-server', { state: 'visible', timeout: 45000 });
     console.log('Join the server shown, without a reload, once the server-invite.txt holds a link');
+    // and at once on a load with the link there
+    await page.reload();
+    await waitForLauncher(page);
+    await waitForData(page, 60);
+    await page.waitForSelector('#play-server', { state: 'visible', timeout: 10000 });
+    console.log('Join the server shown on a load with a server-invite.txt');
 
     // the game starts with it (and looks for the menus' map, which is not
     // among the placeholders), through Join the server: with its invite
@@ -244,6 +250,7 @@ async function testStandIn(site) {
     await page.click('#play-server');
     await until(async () => new URL(page.url()).searchParams.get('join') === code, 10);
     if (new URL(page.url()).searchParams.get('join') !== code) fail('Join the server did not play with the invite');
+    if (!new URL(page.url()).searchParams.has('server')) fail('Join the server did not mark the game as on the server (?server)');
     rmSync(path.join(set.served, 'server-invite.txt'));
     started = Date.now();
     await until(() => has(/couldn't find map 'ui'/), 120);

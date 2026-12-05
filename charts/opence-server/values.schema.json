@@ -233,6 +233,7 @@
     "priorityClassName": { "type": "string" },
     "podAnnotations": { "$ref": "#/definitions/stringMap" },
     "podLabels": { "$ref": "#/definitions/stringMap" },
+    "replicas": { "type": "integer", "minimum": 0, "maximum": 1 },
     "deploymentLabels": { "$ref": "#/definitions/stringMap" },
     "deploymentAnnotations": { "$ref": "#/definitions/stringMap" },
     "terminationGracePeriodSeconds": { "type": "integer", "minimum": 0 },
