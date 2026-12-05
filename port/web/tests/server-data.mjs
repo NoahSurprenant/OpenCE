@@ -246,7 +246,8 @@ async function testStandIn(site) {
     // and at once when the first answer is a redirect to the same file (an
     // autoscaler's, after holding the request while the server started)
     let redirected = 0;
-    await page.route('**/server-invite.txt*', (route) => {
+    // (the context's routes: the page's service worker makes the request)
+    await page.context().route('**/server-invite.txt*', (route) => {
       if (redirected++) return route.continue();
       return route.fulfill({ status: 302, headers: { location: route.request().url() } });
     });
@@ -255,7 +256,7 @@ async function testStandIn(site) {
     await waitForData(page, 60);
     await page.waitForSelector('#play-server', { state: 'visible', timeout: 10000 });
     if (redirected < 2) fail('the page did not follow the redirect to server-invite.txt');
-    await page.unroute('**/server-invite.txt*');
+    await page.context().unroute('**/server-invite.txt*');
     console.log('Join the server shown at once after a redirect to server-invite.txt');
 
     // the game starts with it (and looks for the menus' map, which is not
