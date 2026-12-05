@@ -927,7 +927,10 @@ function serverInvite() {
 
 async function askInvite() {
   try {
-    const response = await fetch('server-invite.txt', { ...SAME_ORIGIN, signal: AbortSignal.timeout(INVITE_TIMEOUT_MS) });
+    // (redirects followed, same-origin only: an autoscaler that held the
+    // request while the server started may answer with one to the same file,
+    // as Sablier's Traefik plugin does)
+    const response = await fetch('server-invite.txt', { ...SAME_ORIGIN, redirect: 'follow', signal: AbortSignal.timeout(INVITE_TIMEOUT_MS) });
     const link = response.ok ? /^halo:\/\/join\/([0-9a-f]{64})\s*$/i.exec(await response.text()) : null;
     $('play-server').hidden = !link;
     return link ? link[1].toLowerCase() : null;
