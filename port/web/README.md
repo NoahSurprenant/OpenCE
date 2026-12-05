@@ -148,7 +148,8 @@ take, for example, Sablier's labels, with its Traefik middleware on the
 site's `/server-invite.txt`). Give it a session of several minutes (15 is
 comfortable): browsers slow the timers of hidden tabs to one a minute or less,
 and a request can wait while the server starts. The button shows once a
-server that was starting is up. A hidden launcher, or a game elsewhere (a
+server that was starting is up (the page follows a same-origin redirect on
+that request, which Sablier's Traefik plugin answers with after a start). A hidden launcher, or a game elsewhere (a
 room, the campaign), stops asking, so the server can stop.
 
 The browser reaches each other machine of the game directly, over WebRTC
