@@ -99,7 +99,16 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Docker Hub mirror and login
+        id: mirror
+        uses: PlayGrifball/setup-docker-mirror@3f898f4f1127771b02acadecebf0cc37ae49cebf # main
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          buildkitd-config-inline: ${{ steps.mirror.outputs.buildkitd-config }}
 
       - name: Stub site
         run: ${{ env.CHART }}/e2e/stub-site.sh "$RUNNER_TEMP/site"
@@ -146,12 +155,26 @@ jobs:
           name: e2e-web-image
           path: ${{ runner.temp }}
 
+      - name: Docker Hub mirror and login
+        id: mirror
+        uses: PlayGrifball/setup-docker-mirror@3f898f4f1127771b02acadecebf0cc37ae49cebf # main
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
       - name: Cluster
         run: |
           set -euo pipefail
           curl -fsSL -o /usr/local/bin/k3d https://github.com/k3d-io/k3d/releases/download/v5.8.3/k3d-linux-amd64
           chmod +x /usr/local/bin/k3d
-          k3d cluster create e2e --image "rancher/k3s:${{ matrix.k3s }}" --no-lb \
+          # The cluster's own pulls (its Docker Hub images) go through the mirror too, not through the runner's daemon
+          cat > "$RUNNER_TEMP/registries.yaml" <<'EOF'
+          mirrors:
+            docker.io:
+              endpoint:
+                - https://mirror.gcr.io
+          EOF
+          k3d cluster create --registry-config "$RUNNER_TEMP/registries.yaml" e2e --image "rancher/k3s:${{ matrix.k3s }}" --no-lb \
             --k3s-arg '--disable=traefik@server:0' --wait --timeout 180s
           kubectl version
           docker load -i "${{ runner.temp }}/opence-web.tar"
